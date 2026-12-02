@@ -2,7 +2,9 @@
 #include <iostream>
 
 int main() {
-    config::Project proj = config::GetFile("data/test.xml").project;
+    config::WriteDefaultFile("data/test.xml", "nexus");
+    config::ConfigFile file = config::ReadFile("data/test.xml");
+    config::Project proj = file.project;
 
     std::cout << std::boolalpha;
     std::cout << "Project Name:    " << proj.projName << "\n";
@@ -21,5 +23,13 @@ int main() {
                   << "\n";
     }
 
+    std::cout << "\n--- NProj Config: \n";
+    std::cout << "Cross-Communication: "<< file.np_config.cc_allowed << std::endl;
+
+    std::cout << "\n--- NDep Config: \n";
+    std::cout << "VS-Solution: "<<file.ndep_config.vs_solution<<std::endl;
+    std::cout << "DIR_DEBUG: "<<file.ndep_config.dir_debug<<std::endl;
+    std::cout << "MDATA_DEBUG: "<<file.ndep_config.mdata_debug<<std::endl;
+    std::cout << "Force Sign: "<<file.ndep_config.force_sign<<std::endl; 
     return 0;
 }

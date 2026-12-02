@@ -7,39 +7,39 @@ namespace config{
 
     //ndep lib
     typedef struct Lib{
-        bool active;
-        std::string name;
-        std::string version;
+        bool active = false;
+        std::string name = "/unk/";
+        std::string version = "/unk/";
     }Lib;
 
     typedef struct Project{
         //name
-        std::string projName;
+        std::string projName = "/unk/";
         //imported libs
         std::vector<Lib> ndepLibs;
         //build data. (auto makefile, auto gitignore, auto dirs, cpp version, ...)
         //  auto config flags
-        bool auto_mkfile;
-        bool auto_gitignore;
-        bool auto_dirs;
+        bool auto_mkfile = false;
+        bool auto_gitignore = false;
+        bool auto_dirs = false;
         //  auto config versions
-        std::string mkfile;
-        std::string gitignore;
-        std::string dirs;
+        std::string mkfile = "/unk/";
+        std::string gitignore = "/unk/";
+        std::string dirs = "/unk/";
 
 
-        std::string cpp; // /unk/ = not cpp proj. only added to index, not actively managed.
+        std::string cpp = "/unk/"; // /unk/ = not cpp proj. only added to index, not actively managed.
     }Project;
 
     typedef struct NdepConfig{
-        bool vs_solution;
-        bool dir_debug;
-        bool mdata_debug;
-        bool force_sign;
+        bool vs_solution = false;
+        bool dir_debug = false;
+        bool mdata_debug = false;
+        bool force_sign = false;
     }NdepConfig;
 
     typedef struct NpConfig{
-        bool cc_allowed; //cross-communication allowed with this project. {default = true};
+        bool cc_allowed = true; //cross-communication allowed with this project. {default = true};
     }NpConfig;
 
     typedef struct ConfigFile{
@@ -49,7 +49,7 @@ namespace config{
     }ConfigFile;
 
 
-    bool isLibValid(const Lib lib, bool active=0){
+    inline bool isLibValid(const Lib lib, bool active=0){
         if(lib.name!="/unk/" && lib.version!="/unk/"){ 
             if(active) {if(lib.active) return 1;}
             return 1;
@@ -57,7 +57,7 @@ namespace config{
         return 0;
     }
 
-    inline ConfigFile GetFile(const std::string& path){
+    inline ConfigFile ReadFile(const std::string& path){
         Project proj{"/unk/"};
         NpConfig np_config;
         NdepConfig ndep_config;
@@ -77,7 +77,6 @@ namespace config{
         if (!np_config_root) { std::cerr << "[XML] Missing <npconfig> root element. \n";}
         if (!ndep_config_root) { std::cerr << "[XML] Missing <ndepconfig> root element. \n";}
 
-        bool autofix = np_config_root.child("autoFix").text().as_bool(false);
 
         //header + project name.
         proj.projName = proj_root.child("projectName").text().as_string("/unk/"); //default /unk/
@@ -107,5 +106,50 @@ namespace config{
         }
 
         return {proj, np_config, ndep_config};
+    }
+
+    //write default file, np init {projname} || np init 
+    inline bool WriteDefaultFile(const std::string& path, const std::string& defaultProjName = "/unk/") {
+        pugi::xml_document doc;
+
+        pugi::xml_node decl = doc.prepend_child(pugi::node_declaration);
+        decl.append_attribute("version") = "1.0";
+        decl.append_attribute("encoding") = "UTF-8";
+
+        // <proj>
+        pugi::xml_node proj = doc.append_child("proj");
+        proj.append_child("projectName").text().set(defaultProjName.c_str());
+        proj.append_child("cpp").text().set("/unk/");
+
+        pugi::xml_node dirs = proj.append_child("dirs");
+        dirs.append_attribute("active") = false;
+        dirs.text().set("/def/");
+
+        pugi::xml_node gitignore = proj.append_child("gitignore");
+        gitignore.append_attribute("active") = false;
+        gitignore.text().set("/def/");
+
+        pugi::xml_node mkfile = proj.append_child("mkfile");
+        mkfile.append_attribute("active") = false;
+        mkfile.text().set("/def/");
+
+        proj.append_child("nlibs");
+
+        // <npconfig>
+        pugi::xml_node np = doc.append_child("npconfig");
+        np.append_child("cc_allowed").text().set(true);
+
+        // <ndepconfig>
+        pugi::xml_node ndep = doc.append_child("ndepconfig");
+        ndep.append_child("vs_solution").text().set(false);
+        ndep.append_child("dir_debug").text().set(false);
+        ndep.append_child("mdata_debug").text().set(false);
+        ndep.append_child("force_sign").text().set(false);
+
+        if (!doc.save_file(path.c_str())) {
+            std::cerr << "[XML] Failed to write default config: " << path << "\n";
+            return false;
+        }
+        return true;
     }
 };
