@@ -39,7 +39,7 @@ namespace config{
     }NdepConfig;
 
     typedef struct NpConfig{
-        bool cc_allowed = true; //cross-communication allowed with this project. {default = true};
+        bool cc_allowed = true; //cross-communication allowed with this project {default = true};
     }NpConfig;
 
     typedef struct ConfigFile{
