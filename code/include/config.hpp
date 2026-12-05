@@ -1,9 +1,13 @@
 #pragma once 
 #include<pugi/pugixml.hpp>
+#include<statics.hpp>
 #include<iostream>
+#include<filesystem>
 #include<vector>
+#include <fstream>
 
-namespace config{
+class config{
+public:
 
     //ndep lib
     typedef struct Lib{
@@ -39,7 +43,7 @@ namespace config{
     }NdepConfig;
 
     typedef struct NpConfig{
-        bool cc_allowed = true; //cross-communication allowed with this project {default = true};
+        bool cc_allowed = true; //cross-communication allowed with project {default = true};
     }NpConfig;
 
     typedef struct ConfigFile{
@@ -48,8 +52,19 @@ namespace config{
         NdepConfig ndep_config;
     }ConfigFile;
 
+    //store last errors for later fix / debug.
+    static inline CONFIG_LE lasterr = CONFIG_LE::UNK;
 
-    inline bool isLibValid(const Lib lib, bool active=0){
+
+
+    static inline std::string GetLastErrorMessage(){
+        auto it = statics::config_em.find(lasterr);
+        if(it==statics::config_em.end()) return "[FATAL] Unkown error enum. \n";
+        return it->second;
+    }
+
+
+    static inline bool isLibValid(const Lib lib, bool active=0){
         if(lib.name!="/unk/" && lib.version!="/unk/"){ 
             if(active) {if(lib.active) return 1;}
             return 1;
@@ -57,12 +72,11 @@ namespace config{
         return 0;
     }
 
-    inline ConfigFile ReadFile(const std::string& path){
-        Project proj{"/unk/"};
+    static inline ConfigFile ReadFile(const std::string& path){
+        Project proj{};
         NpConfig np_config;
         NdepConfig ndep_config;
 
-        bool mod = false;
         pugi::xml_document doc;
         pugi::xml_parse_result result = doc.load_file(path.c_str());
         if(!result) {
@@ -78,10 +92,9 @@ namespace config{
         if (!ndep_config_root) { std::cerr << "[XML] Missing <ndepconfig> root element. \n";}
 
 
-        //header + project name.
+        // -------- project config
         proj.projName = proj_root.child("projectName").text().as_string("/unk/"); //default /unk/
 
-        //build data
         proj.cpp = proj_root.child("cpp").text().as_string("/unk/");
         //auto configs
         proj.auto_dirs = proj_root.child("dirs").attribute("active").as_bool(false);
@@ -92,7 +105,7 @@ namespace config{
         proj.gitignore = proj_root.child("gitignore").text().as_string("/def/");
         proj.mkfile = proj_root.child("mkfile").text().as_string("/def/"); 
 
-        //get ndep libs.
+        //get ndep libs + their configs.
         for(pugi::xml_node lib : proj_root.child("nlibs").children("lib")){
             Lib ndeplib{};
             ndeplib.version = lib.attribute("version").as_string("/unk/");
@@ -101,15 +114,26 @@ namespace config{
             proj.ndepLibs.push_back(ndeplib);
         }
 
-        if(mod){
-            if(!doc.save_file(path.c_str())) std::cerr << "[XML] Failed to autofill/save xml. \n";
-        }
+        //--------- np config
+        np_config.cc_allowed = np_config_root.child("cc").text().as_bool(true);
+
+        //---------- ndep config
+        ndep_config.vs_solution = ndep_config_root.child("vs_solution").text().as_bool(false);
+        ndep_config.dir_debug = ndep_config_root.child("dir_debug").text().as_bool(false);
+        ndep_config.mdata_debug = ndep_config_root.child("mdata_debug").text().as_bool(false);
+        ndep_config.force_sign = ndep_config_root.child("force_sign").text().as_bool(false);
 
         return {proj, np_config, ndep_config};
     }
 
     //write default file, np init {projname} || np init 
-    inline bool WriteDefaultFile(const std::string& path, const std::string& defaultProjName = "/unk/") {
+    static inline bool WriteDefaultFile(const std::string& path, const std::string& defaultProjName = "/unk/", bool automake=0) {
+        if(automake){
+            if(!MakeDefaultFile(path)){
+                lasterr = CONFIG_LE::PROJECT_FILE_ALREADY_EXISTS;
+                return false;
+            }
+        }
         pugi::xml_document doc;
 
         pugi::xml_node decl = doc.prepend_child(pugi::node_declaration);
@@ -148,8 +172,17 @@ namespace config{
 
         if (!doc.save_file(path.c_str())) {
             std::cerr << "[XML] Failed to write default config: " << path << "\n";
+            lasterr = CONFIG_LE::XML_SAVE_ERROR;
             return false;
         }
         return true;
+    }
+
+private:
+    static inline bool MakeDefaultFile(const std::string& file){
+        if(std::filesystem::exists(file)) return false; 
+        std::filesystem::create_directories(std::filesystem::path(file).parent_path());
+        std::ofstream file0(file, std::ios::out);
+        return file0.is_open();
     }
 };
