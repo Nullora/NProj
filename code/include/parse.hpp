@@ -1,6 +1,7 @@
 #pragma once
 #include<statics.hpp>
 #include<config.hpp>
+#include<cae.hpp>
 #include<string>
 #include<vector>
 #include<filesystem>
@@ -26,6 +27,7 @@ public:
         // identify command
         CMDS command = GetCommand(argv[1]);
         std::string out = "";
+        std::string makefile;
         switch(command){
             case CMDS::UNK:
                 return "Unknown command [" + std::string(argv[1]) + "] \n";
@@ -38,9 +40,13 @@ public:
                      return out;
                 }
                 return "Successfully made project [" + std::string(variables[0]) + "] \n";
+            case CMDS::EXEC:
+                makefile = cae::ImportMakeFile();
+                if(!cae::AutofillMakefile(makefile, config::ReadFile(".nframe/proj.n").project)) return "slop not working kys bitch \n";
+                return config::ReadFile(".nframe/proj.n").project.cpp + "\n" +makefile;
             
         }
-        return "SEVERR? \n";
+        return "SEV_ERR? \n";
     }
 
 private:
