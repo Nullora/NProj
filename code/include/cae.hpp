@@ -61,10 +61,11 @@ public:
             //get keyword_string
             std::string keyword;
             Sep_cord cords;
-            const size_t len = cords.sep_end-(cords.sep+2);
+            size_t len;
             if(GetAutofillKeyword(line, keyword, cords)){
             //get keyword enum.
-                MAKEFILE_KEYWORD keyword_enum = GetKeyWord(keyword);
+                MAKEFILE_KEYWORD keyword_enum = GetKeyWord(keyword, len);
+                len += 4; // +4 cz we wanna get rid of the delimiters !{.....}! and only way im bothering with that is magic numbers. if you have a problem suck my dick
                 if(keyword_enum!=MAKEFILE_KEYWORD::UNK){
 
                     switch(keyword_enum){
@@ -78,7 +79,7 @@ public:
                             line.replace(cords.sep, len, "placeholder!");
                             break;
                         case MAKEFILE_KEYWORD::LIBS:
-                            line.replace(cords.sep, len, ""); //empty for now until i deal with linking.
+                            line.replace(cords.sep, len, ""); //empty for now until i deal with linking libs 
                     }
                 }
             }
@@ -105,9 +106,10 @@ private:
             return true;
     }
 
-    static inline MAKEFILE_KEYWORD GetKeyWord(const std::string& keyword){
+    static inline MAKEFILE_KEYWORD GetKeyWord(const std::string& keyword, size_t& size_out){
         auto it = statics::makefile_keywords.find(keyword);
-        if(it==statics::makefile_keywords.end()) return MAKEFILE_KEYWORD::UNK;
+        if(it==statics::makefile_keywords.end()){size_out = 0; return MAKEFILE_KEYWORD::UNK; }
+        size_out = keyword.size(); // not rly reliable cz counts emojis as 2 bytes, but its not like anyone is gonna use emojis (i think :p)
         return it->second;
     }
 

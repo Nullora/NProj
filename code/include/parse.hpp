@@ -16,7 +16,7 @@ public:
         std::vector<std::string> flags= {};
         for(auto it = variables.begin(); it != variables.end();){
             if(it->starts_with("-")){
-                if(GetFlagLog(*it).flag==FLAGS::UNK) continue;
+                if(GetFlagLog(*it).flag==FLAGS::UNK){ ++it; continue; }
                 flags.push_back(*it);
                 it = variables.erase(it);
             }else{
