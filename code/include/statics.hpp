@@ -1,4 +1,4 @@
-#pragma once 
+#pragma once
 #include<unordered_map>
 #include<string>
 
@@ -6,6 +6,10 @@ enum class CMDS{
     INIT,
     FIX,
     EXEC,
+    SETCPP, //setcpp 'version'
+    SETMKF, //setmkf 'version'
+    SETGIG, //setgig `version`
+
     UNK
 };
 
@@ -43,6 +47,9 @@ public:
         m["init"] = CMDS::INIT;
         m["fix"] = CMDS::FIX;
         m["exec"] = CMDS::EXEC;
+        m["setcpp"] = CMDS::SETCPP;
+        m["setmkf"] = CMDS::SETMKF;
+        m["setgig"] = CMDS::SETGIG;
         return m;
     }();
 

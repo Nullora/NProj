@@ -1,9 +1,8 @@
 // Config Automatic Execution Module. (makes the auto actions: auto_gitignore, auto_makefile, auto_directory)
 #pragma once
-#include <statics.hpp>
-#include <config.hpp>
+#include "statics.hpp"
+#include "config.hpp"
 #include <iostream>
-#include <vector>
 #include <unordered_map>
 #include <filesystem>
 #include <fstream>
@@ -14,22 +13,24 @@ struct Sep_cord{
 
 class cae{
 public:
-    //store last error for debug and bs 
+    //store last error for debug and bs
     static inline CAE_LE lasterr = CAE_LE::UNK;
     //Return makefile template string. fed into the string manipulated + autocompleter based on proj details
     //default path_in = "/def/", if an input is put, its used as the template instead. custom templates are otw once i finish the actual parsing
     static inline std::string ImportMakeFile(const std::string& path_in = "/def/"){
         //copy path reference into changeably copy, theres a better way to do this but idk it lol
         std::string path;
-        if(path_in=="/def/") path = "/NFramework/.np/temps/mkfile/makefile.nt";
-        else {path=path_in;}
+        if(path_in=="/def/") path = "/NFramework/.np/temps/mkfile/def.nt";
+        else {path="/NFramework/.np/temps/mkfile/"+path_in+".nt";}
         if(!std::filesystem::exists(path)){ lasterr = CAE_LE::NON_EXISTANT_IMPORT; return "/unk/"; }
 
         //get content as string for later string manipulation and autocompleting based on project details.
         std::ifstream file(path, std::ios::binary);
-        std::string bytes(std::filesystem::file_size(path), '\0');
-        file.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
+        const auto size = std::filesystem::file_size(path);
+        std::string bytes(size, '\0');
+        file.read(bytes.data(), static_cast<std::streamsize>(size));
+        bytes.resize(static_cast<size_t>(file.gcount()));
+        bytes.erase(std::remove(bytes.begin(), bytes.end(), '\r'), bytes.end()); //remove \r so editing software stops adding bitchy extra lines.
         return bytes;
     }
 
@@ -37,15 +38,43 @@ public:
     //Return gitignore template string. fed into the string manipulator + autocompleter based on proj details
     static inline std::string ImportGitIgnore(const std::string& path_in = "/def/"){
         std::string path;
-        if(path_in=="/def/") path = "/NFramework/.np/temps/gitignore/gitignore.nt";
-        else {path = path_in;}
+        if(path_in=="/def/") path = "/NFramework/.np/temps/gitignore/def.nt";
+        else {path="/NFramework/.np/temps/gitignore/"+path_in+".nt";}
         if(!std::filesystem::exists(path)) { lasterr = CAE_LE::NON_EXISTANT_IMPORT; return "/unk/";}
-        
+
         std::ifstream file(path, std::ios::binary);
-        std::string bytes(std::filesystem::file_size(path), '\0');
-        file.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
+        const auto size = std::filesystem::file_size(path);
+        std::string bytes(size, '\0');
+        file.read(bytes.data(), static_cast<std::streamsize>(size));
+        bytes.resize(static_cast<size_t>(file.gcount()));
+        bytes.erase(std::remove(bytes.begin(), bytes.end(), '\r'), bytes.end());
         return bytes;
+    }
+
+    static inline bool AutomakeDirs(){
+        std::error_code ec;
+        std::filesystem::create_directory("data", ec);
+        std::filesystem::create_directory("docs", ec);
+        std::filesystem::create_directories("code/build", ec);
+        std::filesystem::create_directories("code/include", ec);
+        std::filesystem::create_directories("code/src", ec);
+        std::filesystem::create_directories("code/libs", ec);
+        if (ec) {
+             std::cerr << "Error: " << ec.message() << '\n';
+             return false;
+         }
+        return true;
+    }
+
+    static inline bool NewFile(const std::string& name, const std::string& val){
+        std::ofstream out(name, std::ios::out | std::ios::trunc);
+        if (!out) {
+            std::cerr << "Failed to open file\n";
+            return false;
+        }
+        out << val;
+        out.close();
+        return true;
     }
 
     //autofill makefile with values.
@@ -79,7 +108,10 @@ public:
                             line.replace(cords.sep, len, "placeholder!");
                             break;
                         case MAKEFILE_KEYWORD::LIBS:
-                            line.replace(cords.sep, len, ""); //empty for now until i deal with linking libs 
+                            line.replace(cords.sep, len, ""); //empty for now until i deal with linking libs, prob manual for now
+                            break;
+                        case MAKEFILE_KEYWORD::UNK: //jst to shut clang up, gcc didnt complain abt this but im on zed and forced to use clang (not rly forced but wtvr)
+                            break;
                     }
                 }
             }

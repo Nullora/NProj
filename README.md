@@ -10,7 +10,7 @@ NProj is an early-stage C++ command-line project manager. Its current working co
 
 ## Build
 
-The Makefile expects a C++20 compiler called `g++` and links against `bcrypt` and `z` (as commonly available in the intended Windows/MinGW setup). From the repository root, run:
+The Makefile expects a C++20 compiler called `clang++` and links against `bcrypt` and `z` (as commonly available in the intended Windows/MinGW setup). From the repository root, run:
 
 ```sh
 make

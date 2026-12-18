@@ -1,4 +1,4 @@
-#pragma once 
+#pragma once
 #include<pugi/pugixml.hpp>
 #include<statics.hpp>
 #include<iostream>
@@ -65,7 +65,7 @@ public:
 
 
     static inline bool isLibValid(const Lib lib, bool active=0){
-        if(lib.name!="/unk/" && lib.version!="/unk/"){ 
+        if(lib.name!="/unk/" && lib.version!="/unk/"){
             if(active) {if(lib.active) return 1;}
             return 1;
         }
@@ -97,13 +97,13 @@ public:
 
         proj.cpp = proj_root.child("cpp").text().as_string("/unk/");
         //auto configs
-        proj.auto_dirs = proj_root.child("dirs").attribute("active").as_bool(false);
-        proj.auto_gitignore = proj_root.child("gitignore").attribute("active").as_bool(false);
-        proj.auto_mkfile = proj_root.child("mkfile").attribute("active").as_bool(false);
+        proj.auto_dirs = proj_root.child("dirs").attribute("active").as_bool(true);
+        proj.auto_gitignore = proj_root.child("gitignore").attribute("active").as_bool(true);
+        proj.auto_mkfile = proj_root.child("mkfile").attribute("active").as_bool(true);
         //auto configs preferred versions
-        proj.dirs = proj_root.child("dirs").text().as_string("/def/"); // /def/ = default global version. 
+        proj.dirs = proj_root.child("dirs").text().as_string("/def/"); // /def/ = default global version.
         proj.gitignore = proj_root.child("gitignore").text().as_string("/def/");
-        proj.mkfile = proj_root.child("mkfile").text().as_string("/def/"); 
+        proj.mkfile = proj_root.child("mkfile").text().as_string("/def/");
 
         //get ndep libs + their configs.
         for(pugi::xml_node lib : proj_root.child("nlibs").children("lib")){
@@ -126,7 +126,26 @@ public:
         return {proj, np_config, ndep_config};
     }
 
-    //write default file, np init {projname} || np init 
+    static inline bool ModifyField(const std::string& path, const std::string& field, const std::string& value, const std::string& parent="proj"){
+        pugi::xml_document doc;
+        if (!doc.load_file(path.c_str())) {
+            std::cerr << "Failed to load XML\n";
+            return false;
+        }
+        pugi::xml_node field_node = doc.child(parent).child(field);
+        if (!field_node) {
+            std::cerr << "Field not found\n";
+            return false;
+        }
+        field_node.text().set(value);
+        if (!doc.save_file(path.c_str(), "  ")) { //
+            std::cerr << "Failed to save XML\n";
+            return false;
+        }
+        return true;
+    }
+
+    //write default file, np init {projname} || np init
     static inline bool WriteDefaultFile(const std::string& path, const std::string& defaultProjName = "/unk/", bool automake=0) {
         if(automake){
             if(!MakeDefaultFile(path)){
@@ -146,15 +165,15 @@ public:
         proj.append_child("cpp").text().set("/unk/");
 
         pugi::xml_node dirs = proj.append_child("dirs");
-        dirs.append_attribute("active") = false;
+        dirs.append_attribute("active") = true;
         dirs.text().set("/def/");
 
         pugi::xml_node gitignore = proj.append_child("gitignore");
-        gitignore.append_attribute("active") = false;
+        gitignore.append_attribute("active") = true;
         gitignore.text().set("/def/");
 
         pugi::xml_node mkfile = proj.append_child("mkfile");
-        mkfile.append_attribute("active") = false;
+        mkfile.append_attribute("active") = true;
         mkfile.text().set("/def/");
 
         proj.append_child("nlibs");
@@ -180,7 +199,7 @@ public:
 
 private:
     static inline bool MakeDefaultFile(const std::string& file){
-        if(std::filesystem::exists(file)) return false; 
+        if(std::filesystem::exists(file)) return false;
         std::filesystem::create_directories(std::filesystem::path(file).parent_path());
         std::ofstream file0(file, std::ios::out);
         return file0.is_open();
