@@ -41,6 +41,7 @@ public:
                 }
                 return "Successfully made project [" + std::string(variables[0]) + "] \n";
             case CMDS::EXEC:
+                //ik reading the same file 4 times is probably not the quickest way to do this, but idm waiting 1 extra millisecond lol
                 makefile = cae::ImportMakeFile(config::ReadFile(".nframe/proj.n").project.mkfile);
                 if(!cae::AutofillMakefile(makefile, config::ReadFile(".nframe/proj.n").project)) return "error autofilling makefile. \n";
                 if(!cae::AutomakeDirs())return "error making directories. \n";
