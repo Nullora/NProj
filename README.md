@@ -2,10 +2,12 @@
 
 C++20 CLI scaffolding tool that reads/writes XML project metadata in `.nframe/proj.n` (via bundled `pugixml`) and generates project files/folders from templates.
 
+## Version Stability.
+- Anything resembling x.x.x.US is unusable/unreliable.
+- Current Version: 0.1.0.US
+- 
 ## How AI is used in this project
-
 * I only used AI to write this README, as you will be able to tell once you read it lol.
-
 ## Features & Functions
 
 ### CLI & Parsing (`code/include/parse.hpp`, `code/include/statics.hpp`)
