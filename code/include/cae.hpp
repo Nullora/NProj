@@ -34,6 +34,21 @@ public:
         return bytes;
     }
 
+    static inline std::string ImportCompileFlags(const std::string& path_in = "/def/"){
+        std::string path;
+        if(path_in=="/def/") path = "/NFramework/.np/temps/compileflags/def.nt";
+        else{path="/NFramework/.np/temps/compileflags/"+path_in+".nt";}
+        if(!std::filesystem::exists(path)){ lasterr = CAE_LE::NON_EXISTANT_IMPORT; return "/unk/"; }
+
+        std::ifstream file(path, std::ios::binary);
+        const auto size = std::filesystem::file_size(path);
+        std::string bytes(size, '\0');
+        file.read(bytes.data(), static_cast<std::streamsize>(size));
+        bytes.resize(static_cast<size_t>(file.gcount()));
+        bytes.erase(std::remove(bytes.begin(), bytes.end(), '\r'), bytes.end());
+        return bytes;
+    }
+
     //just a copy of ImportMakeFile.
     //Return gitignore template string. fed into the string manipulator + autocompleter based on proj details
     static inline std::string ImportGitIgnore(const std::string& path_in = "/def/"){
@@ -124,7 +139,6 @@ public:
         makefile_str = std::move(out).str();
         return true;
     }
-
 private:
     static inline bool GetAutofillKeyword(const std::string& line, std::string& out, Sep_cord& cords){
             const size_t sep = line.find("!{");

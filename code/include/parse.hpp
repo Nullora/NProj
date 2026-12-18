@@ -46,9 +46,13 @@ public:
                 if(!cae::AutomakeDirs())return "error making directories. \n";
                 if(!cae::NewFile("Makefile", makefile)) return "error copying autofilled makefile into new file. \n";
                 if(!cae::NewFile(".gitignore", cae::ImportGitIgnore(config::ReadFile(".nframe/proj.n").project.gitignore))) return "error copying template gitignore. \n";
-                return "Successfully made NP project. \n";
+                makefile = cae::ImportCompileFlags(config::ReadFile(".nframe/proj.n").project.compileflags);
+                //cae::AutofillMakefile is a misleading name now cz its autofilling other stuff using the same delimiters/keywords, will fix when i give enough of a fuck
+                if(!cae::AutofillMakefile(makefile, config::ReadFile(".nframe/proj.n").project)) return "error autofilling compile_flags.txt \n";
+                if(!cae::NewFile("compile_flags.txt", makefile)) return "error copying template compile_flags.txt \n";
+                return "Successfully executed NP template. \n";
             case CMDS::FIX:
-                return "not deployed yet. \n";
+                return "not added yet. \n";
 
             // ---------- SET COMMANDS -----------
             case CMDS::SETCPP:

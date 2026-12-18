@@ -26,13 +26,15 @@ public:
         bool auto_mkfile = false;
         bool auto_gitignore = false;
         bool auto_dirs = false;
+        bool auto_compileflags = false;
         //  auto config versions
-        std::string mkfile = "/unk/";
-        std::string gitignore = "/unk/";
-        std::string dirs = "/unk/";
+        std::string mkfile = "/def/";
+        std::string gitignore = "/def/";
+        std::string dirs = "/def/";
+        std::string compileflags = "/def/";
 
 
-        std::string cpp = "/unk/"; // /unk/ = not cpp proj. only added to index, not actively managed.
+        std::string cpp = "/unk/"; // /unk/ = not cpp proj. only added to file, not actively handled.
     }Project;
 
     typedef struct NdepConfig{
@@ -100,10 +102,12 @@ public:
         proj.auto_dirs = proj_root.child("dirs").attribute("active").as_bool(true);
         proj.auto_gitignore = proj_root.child("gitignore").attribute("active").as_bool(true);
         proj.auto_mkfile = proj_root.child("mkfile").attribute("active").as_bool(true);
+        proj.auto_compileflags = proj_root.child("compileflags").attribute("active").as_bool(true);
         //auto configs preferred versions
         proj.dirs = proj_root.child("dirs").text().as_string("/def/"); // /def/ = default global version.
         proj.gitignore = proj_root.child("gitignore").text().as_string("/def/");
         proj.mkfile = proj_root.child("mkfile").text().as_string("/def/");
+        proj.compileflags = proj_root.child("compileflags").text().as_string("/def/");
 
         //get ndep libs + their configs.
         for(pugi::xml_node lib : proj_root.child("nlibs").children("lib")){
@@ -175,6 +179,10 @@ public:
         pugi::xml_node mkfile = proj.append_child("mkfile");
         mkfile.append_attribute("active") = true;
         mkfile.text().set("/def/");
+
+        pugi::xml_node compileflags = proj.append_child("compileflags");
+        compileflags.append_attribute("active") = true;
+        compileflags.text().set("/def/");
 
         proj.append_child("nlibs");
 

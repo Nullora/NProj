@@ -1,74 +1,174 @@
 # NProj (`np`)
 
-NProj is an early-stage C++ command-line project manager. Its current working command initializes a project configuration file in the current directory. The code also defines configuration structures for project build preferences and NDep settings, but most of those settings are data fields only; automatic project generation and dependency management are not implemented yet.
+NProj is an early-stage C++20 command-line project-management and project-scaffolding tool. It stores project metadata in an XML file under `.nframe/`, then uses that metadata to generate a basic project layout, Makefile, `.gitignore`, and compiler configuration from templates.
 
-## Current features
+The executable is implemented as a small command dispatcher in `code/include/parse.hpp`. Configuration modeling and XML persistence are implemented in `code/include/config.hpp`; template loading and generated-file creation are implemented in `code/include/cae.hpp` (Config Automatic Execution).
 
-- `np init <project-name>` creates `.nframe/proj.n` in the current working directory and writes a default XML configuration containing the project name.
-- The config model includes a C++ standard value, optional automatic directory, `.gitignore`, and Makefile settings, an NDep library list, and NProj/NDep configuration values.
-- XML reading and writing are provided by the bundled [pugixml](https://pugixml.org/) library.
+## How AI is used in this project
+- I only used AI to write this README, as you will be able to tell once you read it lol. 
 
-## Build
+## Features
 
-The Makefile expects a C++20 compiler called `clang++` and links against `bcrypt` and `z` (as commonly available in the intended Windows/MinGW setup). From the repository root, run:
+- **Project initialization** with `np init <project-name>`.
+- **XML project configuration** saved to `.nframe/proj.n` using the bundled pugixml library.
+- **Project metadata** for the project name, C++ version, template selections, automatic-generation switches, and NDep libraries.
+- **NProj settings** through the `<npconfig>` section, including cross-communication configuration.
+- **NDep settings** through the `<ndepconfig>` section, including Visual Studio solution, directory-debug, metadata-debug, and forced-signing options.
+- **Template execution** with `np exec`, which imports templates, substitutes project values, creates directories, and writes generated files.
+- **Makefile template substitution** using `!{PROJNAME}!`, `!{CPPSTD}!`, `!{LIBS}!`, and `!{RUN_ARG}!` keywords.
+- **Template selection commands** for the C++ value, Makefile template, and `.gitignore` template.
+- **Project and NDep display helpers** in `code/include/prints.hpp` for formatting configuration details.
+- **Bundled XML dependency** in `code/libs/pugi/`, so pugixml source is built with the project.
 
-```sh
-make
-```
+## Commands
 
-This builds `code/build/np.exe`. The Makefile also has an `a` target that rebuilds and then runs the executable with the sample argument `a`, and an `r` target that runs the existing executable with that argument.
+Run the executable from the directory that should contain the project configuration.
 
-## Use
+### Initialize a project
 
-Run the executable from the directory where you want the project config created:
-
-```sh
+```text
 code/build/np.exe init MyProject
 ```
 
-On success, the command reports the project name and creates:
+This creates `.nframe/proj.n` and initializes it with the project name, `/unk/` as the C++ value, `/def/` template names for directories, `.gitignore`, Makefile, and compile flags, enabled automatic-generation attributes, an empty `<nlibs>` list, and default NProj/NDep configuration values. Initialization fails if `.nframe/proj.n` already exists.
+
+### Execute the configured template
 
 ```text
-.nframe/
-+-- proj.n
+code/build/np.exe exec
 ```
 
-The command refuses to initialize when `.nframe/proj.n` already exists. Choose another working directory or move the existing config before initializing there.
+The command reads `.nframe/proj.n`, imports the selected Makefile, `.gitignore`, and compile-flags templates, substitutes supported keywords, creates the standard directories, and writes:
+
+```text
+Makefile
+.gitignore
+compile_flags.txt
+data/
+docs/
+code/build/
+code/include/
+code/src/
+code/libs/
+```
+
+### Change project template values
+
+```text
+code/build/np.exe setcpp 20
+code/build/np.exe setmkf custom-makefile-template
+code/build/np.exe setgig custom-gitignore-template
+```
+
+These commands update `<proj><cpp>`, `<proj><mkfile>`, and `<proj><gitignore>` in `.nframe/proj.n`, respectively.
+
+The `fix` command is recognized but currently returns `not added yet.`. Invoking the program without a command, without a required value, or with an unknown command returns a usage or error message.
+
+## Template keywords
+
+Template substitution uses the `!{KEYWORD}!` delimiter format:
+
+| Keyword | Current replacement |
+| --- | --- |
+| `!{PROJNAME}!` | Project name from the XML configuration |
+| `!{CPPSTD}!` | Configured C++ value |
+| `!{LIBS}!` | Empty string; library linking is not implemented yet |
+| `!{RUN_ARG}!` | `placeholder!` |
 
 ## Configuration format
 
-`proj.n` is an XML file. A newly initialized file has these top-level sections:
+`.nframe/proj.n` is XML with three top-level sections:
 
-- `<proj>`: project name and C++ standard, automatic-generation preferences for directories, `.gitignore`, and Makefile, plus an `<nlibs>` list.
-- `<npconfig>`: NProj settings, including the `cc_allowed` value.
-- `<ndepconfig>`: NDep settings for Visual Studio solutions, directory and metadata debugging, and forced signing.
+```xml
+<proj>
+  <projectName>MyProject</projectName>
+  <cpp>/unk/</cpp>
+  <dirs active="true">/def/</dirs>
+  <gitignore active="true">/def/</gitignore>
+  <mkfile active="true">/def/</mkfile>
+  <compileflags active="true">/def/</compileflags>
+  <nlibs />
+</proj>
+<npconfig>
+  <cc_allowed>true</cc_allowed>
+</npconfig>
+<ndepconfig>
+  <vs_solution>false</vs_solution>
+  <dir_debug>false</dir_debug>
+  <mdata_debug>false</mdata_debug>
+  <force_sign>false</force_sign>
+</ndepconfig>
+```
 
-The default project name comes from the `init` argument. Other values start with defaults such as `/unk/`, `/def/`, or `false`. The code contains a config reader as well as the writer, but the current CLI does not expose a command to inspect or edit these settings.
+Each NDep library is represented by a `<lib>` element inside `<nlibs>`. Its text is the library name, while `version` and `active` are XML attributes. A library is considered valid when both its name and version are known; an active library must also have `active="true"` when checked in active-only mode.
 
-## Commands and development status
+The configuration API provides:
 
-The command table currently recognizes `init`, `fix`, and `exec`. Only `init` has a handler. `fix` and `exec` are placeholders and currently fall through to an internal error response. Output helpers for displaying project and NDep details exist in the source, but are not connected to a CLI command.
+- `config::ReadFile` to parse XML into `ConfigFile`, `Project`, `NpConfig`, and `NdepConfig` structures;
+- `config::WriteDefaultFile` to create a default configuration;
+- `config::ModifyField` to update an existing field;
+- `config::GetLastErrorMessage` for configuration error text;
+- `config::isLibValid` for NDep library validation.
 
-The parser also recognizes a `-cc=value` flag name, but flags are not applied to configuration yet. Unknown dash-prefixed arguments are not handled safely in the current parser, so avoid passing flags. The `init` command expects a project name; without one it prints usage information.
+## Generated project layout
 
-## Project layout
+```text
+.
+├── .nframe/
+│   └── proj.n
+├── data/
+├── docs/
+├── code/
+│   ├── build/
+│   ├── include/
+│   ├── libs/
+│   └── src/
+├── Makefile
+├── .gitignore
+└── compile_flags.txt
+```
+
+The generated Makefile and compiler flags are template-driven. The current implementation always creates the standard directories during `exec`; the `active` values are stored and read as project metadata but are not yet used to selectively skip generation.
+
+## Building
+
+The supplied Makefile targets a Windows environment with `clang++`, C++20 support, and libraries installed through vcpkg at `C:/vcpkg/installed/x64-windows`.
+
+```text
+make
+```
+
+The default target builds `code/build/np.exe` from `code/src/*.cpp` and the bundled `code/libs/pugi/*.cpp`.
+
+Additional Make targets:
+
+- `make r` runs the existing executable;
+- `make a` rebuilds the executable and then runs it.
+
+The link options currently include OpenSSL (`libssl` and `libcrypto`) plus Windows networking/cryptography libraries (`ws2_32` and `crypt32`). The source shown in this repository does not currently expose a separate OpenSSL-facing feature, but these libraries remain part of the build configuration.
+
+## Repository layout
 
 ```text
 code/
-+-- build/np.exe          # Build output
-+-- include/
-|   +-- config.hpp        # Config data, XML loading/writing
-|   +-- parse.hpp         # Command and argument parsing
-|   +-- prints.hpp        # Project/config display helpers
-|   +-- statics.hpp       # Command, flag, and error registries
-+-- libs/pugi/            # Bundled pugixml source and headers
-+-- src/main.cpp          # Program entry point
-Makefile
-README.md
+├── include/
+│   ├── cae.hpp       # Template import, keyword substitution, and file generation
+│   ├── config.hpp    # XML configuration models and persistence API
+│   ├── parse.hpp     # CLI command and flag parsing/dispatch
+│   ├── prints.hpp    # Human-readable project/NDep detail formatting
+│   └── statics.hpp   # Command, flag, keyword, and error registries
+├── libs/pugi/        # Bundled pugixml implementation and headers
+└── src/main.cpp      # Program entry point
+Makefile              # Windows/clang++ build rules
+compile_flags.txt     # C++ language-server/compiler flags
+README.md             # Project documentation
 ```
 
-## Dependencies
+## Current limitations
 
-- A compiler with C++20 support (`g++` in the provided Makefile)
-- The `bcrypt` and `z` libraries required by the Makefile's link options
-- The bundled pugixml source; no separate pugixml installation is needed
+- This is an early-stage implementation; dependency management is represented in the configuration model but is not yet performed by the CLI.
+- `fix` is only a placeholder.
+- The `-cc=<value>` flag is recognized by the parser, but parsed flags are not currently applied to configuration or command behavior.
+- The `LIBS` and `RUN_ARG` template substitutions are placeholders.
+- Template imports use the NFramework template paths expected by the implementation (`/NFramework/.np/temps/...`), so template execution depends on those templates being available in the runtime environment.
+- XML load and field-update failures are reported to stderr or as command output; configuration validation is still minimal.
