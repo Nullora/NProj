@@ -39,14 +39,15 @@ make              # builds code/build/np.exe (Windows clang++, C++20, vcpkg at C
 make r            # run np.exe
 make a            # rebuild and run
 
+# this example uses templates only found on my local machine. soon ill package them with the release. these specific arguments dont work yet.
+mkdir MyProject
+cd MyProject
 code/build/np.exe init MyProject
-code/build/np.exe setcpp 20
-code/build/np.exe setmkf custom-makefile-template
-code/build/np.exe setgig custom-gitignore-template
-code/build/np.exe exec
+code/build/np.exe setcpp 20 # set -std=c++20
+code/build/np.exe setmkf clang # set makefile template to `clang`
+code/build/np.exe setgig zed # set gitignore template to `zed`
+code/build/np.exe exec # generate all the files with the past configs.
 ```
-
-Link flags currently include OpenSSL (`libssl`, `libcrypto`) and `ws2_32`, `crypt32` with no exposed OpenSSL feature yet.
 
 ## Known Gaps
 
